@@ -1,6 +1,3 @@
-// Package repository implements the data access layer for the application.
-// This file contains the UserRepository interface and its MongoDB implementation.
-// It handles all database operations for user entities.
 package repository
 
 import (
@@ -14,7 +11,6 @@ import (
 )
 
 // UserRepository defines the interface for user data operations.
-// This interface allows for easy testing and potential implementation swapping.
 type UserRepository interface {
 	Create(ctx context.Context, user *models.User) error
 	FindByEmail(ctx context.Context, email string) (*models.User, error)
@@ -25,15 +21,11 @@ type UserRepository interface {
 
 // userRepository is the MongoDB implementation of UserRepository.
 type userRepository struct {
-	collection *mongo.Collection // MongoDB users collection
+	collection *mongo.Collection
 }
 
 // NewUserRepository creates a new instance of UserRepository.
-// Parameters:
-//   - db: MongoDB database instance
-//
-// Returns:
-//   - UserRepository: Repository instance connected to the "users" collection
+
 func NewUserRepository(db *mongo.Database) UserRepository {
 	return &userRepository{
 		collection: db.Collection("users"),
@@ -41,15 +33,6 @@ func NewUserRepository(db *mongo.Database) UserRepository {
 }
 
 // Create inserts a new user into the database.
-// Automatically sets CreatedAt and UpdatedAt timestamps.
-// Updates the user object with the generated MongoDB ObjectID.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout
-//   - user: User object to create (ID will be populated)
-//
-// Returns:
-//   - error: Database error if any
 func (r *userRepository) Create(ctx context.Context, user *models.User) error {
 	// Set timestamps
 	user.CreatedAt = time.Now()
@@ -67,15 +50,6 @@ func (r *userRepository) Create(ctx context.Context, user *models.User) error {
 }
 
 // FindByEmail retrieves a user by their email address.
-// Email lookup is case-sensitive.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout
-//   - email: Email address to search for
-//
-// Returns:
-//   - *models.User: Found user or nil
-//   - error: mongo.ErrNoDocuments if not found, or database error
 func (r *userRepository) FindByEmail(ctx context.Context, email string) (*models.User, error) {
 	var user models.User
 	err := r.collection.FindOne(ctx, bson.M{"email": email}).Decode(&user)
@@ -86,14 +60,6 @@ func (r *userRepository) FindByEmail(ctx context.Context, email string) (*models
 }
 
 // FindByID retrieves a user by their MongoDB ObjectID.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout
-//   - id: MongoDB ObjectID as hex string
-//
-// Returns:
-//   - *models.User: Found user or nil
-//   - error: Error if ID is invalid, user not found, or database error
 func (r *userRepository) FindByID(ctx context.Context, id string) (*models.User, error) {
 	// Convert hex string to ObjectID
 	objectID, err := primitive.ObjectIDFromHex(id)
@@ -111,16 +77,6 @@ func (r *userRepository) FindByID(ctx context.Context, id string) (*models.User,
 }
 
 // Update modifies an existing user's information.
-// Only updates name and email fields. Automatically updates UpdatedAt timestamp.
-// Does not modify password or other fields.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout
-//   - id: MongoDB ObjectID as hex string
-//   - user: User object containing updated fields
-//
-// Returns:
-//   - error: Error if ID is invalid, user not found, or database error
 func (r *userRepository) Update(ctx context.Context, id string, user *models.User) error {
 	// Convert hex string to ObjectID
 	objectID, err := primitive.ObjectIDFromHex(id)
@@ -146,19 +102,6 @@ func (r *userRepository) Update(ctx context.Context, id string, user *models.Use
 }
 
 // List retrieves all users, with optional email filtering.
-// The email search is case-insensitive and performs partial matching.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout
-//   - emailSearch: Optional email filter (empty string for no filter)
-//
-// Returns:
-//   - []models.User: List of users (empty slice if none found)
-//   - error: Database error if any
-//
-// Example:
-//   - emailSearch = "" → returns all users
-//   - emailSearch = "john" → returns users with "john" in email (case-insensitive)
 func (r *userRepository) List(ctx context.Context, emailSearch string) ([]models.User, error) {
 	filter := bson.M{}
 
